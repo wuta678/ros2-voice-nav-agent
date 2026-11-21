@@ -1,0 +1,23 @@
+# 地点 → map 系坐标映射（nav_bridge 加载；容器可读版本，随包 install 到 share/nav_bridge/config）
+# specs/locations.yaml 为契约文档镜像，二者保持一致。
+locations:
+  三号会议室:
+    x: 1.0
+    y: -1.4
+    yaw: 0.0
+    aliases: [会议室, 3号会议室, 三号]
+  一号点位:
+    x: -0.5
+    y: -1.0
+    yaw: 0.0
+    aliases: [一号位置, 点位1]
+  二号点位:
+    x: 0.5
+    y: -0.6
+    yaw: 0.0
+    aliases: [二号位置, 点位2]
+  前厅:
+    x: 2.0
+    y: 0.2
+    yaw: 0.0
+    aliases: [大厅, 接待区, 门厅]

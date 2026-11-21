@@ -1,0 +1,161 @@
+<?xml version="1.0" ?>
+<!--
+  indoor.world（T02：Nav2 与地图）
+  - 6x6 矩形房间，四条外框墙
+  - 内墙带门洞（分成上下两个舱室）
+  - 舱内若干立柱，供 SLAM / Nav2 产生稳定特征
+  说明：ROS 插件（libgazebo_ros_init / libgazebo_ros_factory）由 gzserver 的 -s 参数注入，
+       本文件只描述几何环境，与 spawn.launch.py 的 empty.world 一致的做法。
+-->
+<sdf version="1.7">
+  <world name="indoor">
+
+    <!-- 最小默认 ODE 物理：实测加硬约束(cfm=0/erp=0.2/contact_surface_layer/cont修正限速)反而加剧
+         驱动轮打滑(空转)，故回退到默认求解配置，让接触按标准迭代稳定分配法向力。 -->
+    <physics type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_update_rate>500</real_time_update_rate>
+    </physics>
+
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <!-- ============ 外框墙：包围 x∈[-3,3] , y∈[-3,3] ============ -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 3.1 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>6.0 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>6.0 0.2 1.0</size></box></geometry>
+          <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -3.1 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>6.0 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>6.0 0.2 1.0</size></box></geometry>
+          <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-3.1 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.2 6.0 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.2 6.0 1.0</size></box></geometry>
+          <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_east">
+      <static>true</static>
+      <pose>3.1 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.2 6.0 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.2 6.0 1.0</size></box></geometry>
+          <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ============ 内墙（y 方向），中间留 1.0 门洞 → 上下两舱 ============ -->
+    <!-- 下段：覆盖 y∈[-3.0,-0.5] -->
+    <model name="wall_inner_low">
+      <static>true</static>
+      <pose>0 -1.75 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.2 2.5 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.2 2.5 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.8 1</ambient><diffuse>0.6 0.6 0.8 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <!-- 上段：覆盖 y∈[0.5,3.0] -->
+    <model name="wall_inner_high">
+      <static>true</static>
+      <pose>0 1.75 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.2 2.5 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.2 2.5 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.8 1</ambient><diffuse>0.6 0.6 0.8 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ============ 舱内立柱 ============ -->
+    <model name="pillar_a">
+      <!-- 原 (1.0,-1.0) 阻碍 T02 验收点 (1.0,-1.4)：移至东南角落 (1.7,-2.5) 空位，
+           使其不再阻挡从南侧接近 (1.0,-1.4) 的通路；重建地图后纳入静态障碍。 -->
+      <static>true</static>
+      <pose>1.7 -2.5 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.5 0.5 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.5 0.5 1.0</size></box></geometry>
+          <material><ambient>0.8 0.3 0.3 1</ambient><diffuse>0.8 0.3 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_b">
+      <static>true</static>
+      <pose>-1.2 -1.8 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.4 0.4 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.4 0.4 1.0</size></box></geometry>
+          <material><ambient>0.3 0.8 0.3 1</ambient><diffuse>0.3 0.8 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pillar_c">
+      <static>true</static>
+      <pose>1.5 1.5 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col">
+          <geometry><box><size>0.6 0.6 1.0</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.6 0.6 1.0</size></box></geometry>
+          <material><ambient>0.3 0.3 0.8 1</ambient><diffuse>0.3 0.3 0.8 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

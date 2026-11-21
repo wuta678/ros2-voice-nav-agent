@@ -1,0 +1,200 @@
+<?xml version="1.0"?>
+<!--
+  diffbot: 差速小车 URDF/Xacro（T01：搭建 Gazebo 差速小车）
+  - 2 驱动轮 + 2 万向轮
+  - 顶部激光雷达（/scan）
+  - Gazebo 差速驱动插件（/cmd_vel -> /odom）
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="diffbot">
+
+  <!-- 尺寸参数 -->
+  <xacro:property name="chassis_length" value="0.45"/>
+  <xacro:property name="chassis_width" value="0.35"/>
+  <xacro:property name="chassis_height" value="0.10"/>
+  <xacro:property name="wheel_radius" value="0.08"/>
+  <xacro:property name="wheel_width" value="0.04"/>
+  <xacro:property name="wheel_sep" value="0.40"/>
+  <xacro:property name="caster_radius" value="0.02"/>
+  <!-- 底盘离地间隙：抬高 base_link 避免底面拖地(拖地会把前推力转成阻力)。
+       万向轮(fixed-joint 球无法滚动)是'打转不前进'主因——它抵土地面既抗平动又当枢轴，
+       须把其摩擦降到约 0 以释放平动；驱动轮保持高摩擦(已确认咬合良好)。 -->
+  <xacro:property name="chassis_lift" value="0.02"/>
+
+  <!-- 材质 -->
+  <material name="blue"><color rgba="0.2 0.2 0.8 1.0"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1.0"/></material>
+  <material name="gray"><color rgba="0.6 0.6 0.6 1.0"/></material>
+
+  <!-- 支撑传动轮 / 平衡点 -->
+  <link name="base_footprint"/>
+
+  <!-- 底盘主体 -->
+  <link name="base_link">
+    <inertial>
+      <mass value="8.0"/>
+      <inertia ixx="0.09" iyy="0.10" izz="0.13" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 ${chassis_height/2}"/>
+      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${chassis_height/2}"/>
+      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="base_link_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${0.05 + chassis_lift}"/>
+  </joint>
+
+  <!-- 驱动轮宏 -->
+  <xacro:macro name="driving_wheel" params="prefix side sign">
+    <link name="${prefix}_wheel">
+      <inertial>
+        <mass value="0.5"/>
+        <inertia ixx="0.0005" iyy="0.0005" izz="0.0005" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel"/>
+      <!-- 差速驱动标准配置：两轮 rpy 必须相同(统一把圆柱轴转到车轴 ±Y 方向)，
+           且关节自转轴用 0 0 1(=圆柱自身轴线)。此前 rpy 镜像+axis=0 1 0 会把
+           "自转轴"变到竖直 z → 轮子离地绕竖轴打转，只产生横滑摩擦力(打转)不前推。
+           修正后左右轮绕水平车轴滚动，同向自转即推动前进。 -->
+      <origin xyz="0 ${sign*(wheel_sep/2)} ${wheel_radius - 0.05 - chassis_lift}" rpy="-1.5708 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:driving_wheel prefix="left" side="left" sign="1"/>
+  <xacro:driving_wheel prefix="right" side="right" sign="-1"/>
+
+  <!-- 万向轮（前 / 后各一） -->
+  <xacro:macro name="caster_wheel" params="prefix side">
+    <link name="${prefix}_caster">
+      <inertial>
+        <mass value="0.1"/>
+        <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><sphere radius="${caster_radius}"/></geometry>
+        <material name="gray"/>
+      </visual>
+      <collision>
+        <geometry><sphere radius="${caster_radius}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_caster_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${prefix}_caster"/>
+      <origin xyz="${side*(chassis_length/2-0.05)} 0 ${caster_radius - 0.05 - chassis_lift}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:caster_wheel prefix="front" side="1"/>
+  <xacro:caster_wheel prefix="rear" side="-1"/>
+
+  <!-- 激光雷达支架 -->
+  <link name="laser_link">
+    <inertial>
+      <mass value="0.05"/>
+      <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry><cylinder radius="0.03" length="0.02"/></geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0 0 ${chassis_height + 0.08}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Gazebo 传感器插件：激光雷达 /scan -->
+  <gazebo reference="laser_link">
+    <sensor type="ray" name="laser">
+      <pose>0 0 0 0 0 0</pose>
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1.0</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.10</min>
+          <max>10.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+      <plugin name="laser_scan" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <remapping>~/out:=scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- Gazebo 控制插件：差速驱动 /cmd_vel -> /odom -->
+  <gazebo>
+    <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
+      <ros>
+        <remapping>cmd_vel:=cmd_vel</remapping>
+        <remapping>odom:=odom</remapping>
+      </ros>
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${wheel_sep}</wheel_separation>
+      <wheel_diameter>${wheel_radius*2}</wheel_diameter>
+      <max_wheel_torque>20.0</max_wheel_torque>
+      <max_wheel_acceleration>1.0</max_wheel_acceleration>
+      <command_topic>cmd_vel</command_topic>
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>true</publish_odom_tf>
+      <publish_wheel_tf>true</publish_wheel_tf>
+      <odometry_topic>odom</odometry_topic>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <!-- 统一物理属性 -->
+  <gazebo reference="base_link">
+    <material>Gazebo/Blue</material>
+  </gazebo>
+
+  <!-- 驱动轮：保持高摩擦(已确认咬合良好)，提供平动力 -->
+  <gazebo reference="left_wheel">
+    <mu1>1.0</mu1><mu2>1.0</mu2>
+  </gazebo>
+  <gazebo reference="right_wheel">
+    <mu1>1.0</mu1><mu2>1.0</mu2>
+  </gazebo>
+
+  <!-- 万向轮：摩擦归零(+最小法向软化)，只作纯支撑不锚定，释放平动自由度 -->
+  <gazebo reference="front_caster">
+    <mu1>0.0</mu1><mu2>0.0</mu2>
+  </gazebo>
+  <gazebo reference="rear_caster">
+    <mu1>0.0</mu1><mu2>0.0</mu2>
+  </gazebo>
+
+</robot>

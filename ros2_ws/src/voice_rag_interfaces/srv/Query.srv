@@ -1,0 +1,6 @@
+# RAG 知识库查询服务
+string text           # 用户问题
+---
+string answer         # RAG 检索拼装的答案
+bool   success
+string source         # 命中的语料文件 / 片段名（调试用）

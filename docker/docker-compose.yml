@@ -1,0 +1,35 @@
+services:
+  ros2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ros2
+    image: embodied-voice-rag-nav:ros2-humble
+    container_name: embodied_sim
+    working_dir: /ros2_ws
+    environment:
+      # WSLg 图形显示
+      - DISPLAY=${DISPLAY:-:0}
+      - WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
+      - XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir
+      - QT_X11_NO_MITSHM=1
+      # 无 GPU，强制软件渲染
+      - LIBGL_ALWAYS_SOFTWARE=1
+      - GALLIUM_DRIVER=llvmpipe
+      # ROS2 通信
+      - ROS_DOMAIN_ID=0
+      # 访问 Windows 原生 Ollama
+      - OLLAMA_HOST=host.docker.internal:11434
+    volumes:
+      # 代码与脚本
+      - ../ros2_ws:/ros2_ws
+      - ../scripts:/scripts
+      # RAG 知识库与 ChromaDB 持久化
+      - ../knowledge_base:/knowledge_base
+      - ../chroma_db:/chroma_db
+      # WSLg 图形套接字
+      - /mnt/wslg:/mnt/wslg
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    # Gazebo 需要较大的共享内存，否则容易崩溃
+    shm_size: '1gb'
+    tty: true
+    stdin_open: true

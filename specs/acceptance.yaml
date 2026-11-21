@@ -1,0 +1,10 @@
+commands:
+  build: colcon build --base-paths ros2_ws
+  test: colcon test --base-paths ros2_ws
+  e2e: bash scripts/run_acceptance.sh
+criteria:
+  voice_to_motion_seconds: 2
+  asr_accuracy: 0.90
+  rag_top5_hit_rate: 0.85
+  navigation_success_rate: 0.95
+

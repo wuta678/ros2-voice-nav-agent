@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <!-- 禁用 FastDDS 共享内存(SHM)传输：
+       容器内 /dev/shm 受限(/root 或 64MB限制)导致 FastDDS SHM 端口初始化失败,
+       引发即时服务(nav2 behavior action, bond heartbeat, lifecycle 转换)跨进程发现超时。
+       统一改用 UDP 传输,规避故障。 -->
+  <transport_descriptors>
+    <transport_descriptor>
+      <transport_id>udp_transport</transport_id>
+      <type>UDPv4</type>
+      <enable_tcp_nodelay>true</enable_tcp_nodelay>
+    </transport_descriptor>
+  </transport_descriptors>
+
+  <participant profile_name="shm_disabled" is_default_profile="true">
+    <rtps>
+      <userTransports>
+        <transport_id>udp_transport</transport_id>
+      </userTransports>
+      <useBuiltinTransports>false</useBuiltinTransports>
+    </rtps>
+  </participant>
+</profiles>

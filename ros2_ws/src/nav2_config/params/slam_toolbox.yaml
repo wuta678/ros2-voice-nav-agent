@@ -1,0 +1,49 @@
+# slam_toolbox 建图/定位参数（T02：Nav2 与地图）
+# 与 diffbot 的 frame 约定一致：odom / base_footprint / map，激光话题 /scan
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: true
+
+    # frame 约定
+    base_frame: base_footprint
+    odom_frame: odom
+    map_frame: map
+
+    # 模式：mapping=实时建图定位（T02 已验证可用，导航回退方案，不依赖地图文件读取）
+    mode: mapping
+    map_file_name: ''
+    map_start_pose: [0.0, 0.0, 0.0]
+
+    # 输入
+    scan_topic: /scan
+    scan_subscriber_queue_size: 5
+    max_laser_range: 12.0
+
+    # 扫描匹配 / 回环
+    use_scan_matching: true
+    use_scan_barycenter: true
+    minimum_travel_distance: 0.0
+    minimum_travel_heading: 0.0
+    scan_buffer_size: 10
+    scan_buffer_maximum_parts: 6
+    scan_buffer_maximum_scan_distance: 10.0
+    link_match_minimum_response_fine: 0.1
+    link_scan_maximum_distance: 10.0
+    loop_search_minimum_response_coarse: 0.35
+    loop_match_minimum_response_coarse: 0.35
+    loop_match_minimum_response_fine: 0.45
+    loop_search_minimum_distance: 3.0
+    link_match_minimum_response_coarse: 0.4
+    link_scan_maximum_angle_difference: 2.0
+
+    # 容差 / 更新
+    rotation_tolerance: 0.2
+    translation_tolerance: 0.05
+    resolution: 0.05
+    minimum_time_interval: 0.5
+    transform_timeout: 0.2
+    tf_buffer_duration: 30.0
+    stack_size_to_use: 40000000
+    enable_interactive_mode: false
+    set_initial_pose: false
+    map_update_interval: 5.0

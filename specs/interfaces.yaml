@@ -1,0 +1,35 @@
+topics:
+  /voice_text:
+    type: std_msgs/msg/String
+    publisher: voice_input
+    subscriber: llm_agent
+  /llm_response:
+    type: std_msgs/msg/String
+    publisher: llm_agent
+    subscriber: tts_node
+  /navigate_to:
+    type: voice_rag_interfaces/msg/NavigateTo
+    publisher: llm_agent
+    subscriber: nav_bridge
+  /cmd_vel:
+    type: geometry_msgs/msg/Twist
+    publisher: nav2
+    subscriber: robot_gazebo
+  /scan:
+    type: sensor_msgs/msg/LaserScan
+    publisher: robot_gazebo
+    subscriber: nav2
+  /odom:
+    type: nav_msgs/msg/Odometry
+    publisher: robot_gazebo
+    subscriber: nav2
+actions:
+  /navigate_to_pose:
+    type: nav2_msgs/action/NavigateToPose
+    client: nav_bridge
+    server: nav2
+services:
+  /llm_agent/query:
+    type: voice_rag_interfaces/srv/Query
+    server: llm_agent
+

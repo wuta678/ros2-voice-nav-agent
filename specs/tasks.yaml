@@ -1,0 +1,18 @@
+tasks:
+  - id: T01
+    title: 搭建 Gazebo 差速小车
+    depends_on: []
+    allowed_paths: [ros2_ws/src/robot_description/**, ros2_ws/src/robot_gazebo/**]
+  - id: T02
+    title: 配置 Nav2 与地图
+    depends_on: [T01]
+    allowed_paths: [ros2_ws/src/nav2_config/**, sim/maps/**]
+  - id: T03
+    title: 实现文字问答与导航闭环
+    depends_on: [T02]
+    allowed_paths: [ros2_ws/src/llm_agent/**, ros2_ws/src/rag_kb/**, ros2_ws/src/nav_bridge/**]
+  - id: T04
+    title: 接入语音输入与播报
+    depends_on: [T03]
+    allowed_paths: [ros2_ws/src/voice_input/**, ros2_ws/src/tts_node/**]
+

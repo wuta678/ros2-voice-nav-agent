@@ -1,0 +1,45 @@
+# ROS2 Humble + Gazebo + Nav2 开发镜像（迭代0：仿真底盘工程）
+FROM ros:humble-ros-base-jammy
+
+# 基础工具 + 仿真 + 导航 + GUI + 软件渲染
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-pip \
+    python3-colcon-common-extensions \
+    python3-rosdep \
+    # ROS2 仿真与导航
+    ros-humble-gazebo-ros-pkgs \
+    ros-humble-robot-state-publisher \
+    ros-humble-joint-state-publisher \
+    ros-humble-xacro \
+    ros-humble-navigation2 \
+    ros-humble-nav2-bringup \
+    ros-humble-slam-toolbox \
+    ros-humble-teleop-twist-keyboard \
+    # 可视化
+    ros-humble-rviz2 \
+    # X11 工具（WSLg 显示）
+    x11-apps \
+    x11-utils \
+    xauth \
+    # 无 GPU 软件渲染（关键）
+    libgl1-mesa-dri \
+    libglx-mesa0 \
+    mesa-utils \
+    libosmesa6 \
+    && rm -rf /var/lib/apt/lists/*
+
+# 工作区
+WORKDIR /ros2_ws
+
+# 迭代1（文字问答 + RAG）：Python AI 依赖（已在容器内 pip 装齐，此注释供镜像重建参考）
+# 当前容器已安装版本：chromadb 1.5.9、ollama、langchain-community 0.4.2、PyYAML 6.0.3、numpy 2.2.6
+# 宿主 Ollama（host.docker.internal:11434）提供模型：qwen2.5:3b(nano FnCall)、nomic-embed-text(RAG 嵌入)、bge-m3
+# RUN pip3 install --no-cache-dir \
+#     chromadb ollama langchain-community langchain-text-splitters PyYAML numpy
+
+# 迭代2（语音闭环）：容器内需 edge-tts（Edge-TTS 在线合成）+ soundfile（libsndfile 解码 mp3→wav）
+# 宿主 Windows 侧另行 pip 安装 faster-whisper / sounddevice / numpy（供声卡采集+本地 ASR）
+# RUN pip3 install --no-cache-dir edge-tts soundfile
+
+# 会话入口：官方 entrypoint 会自动 source ROS 环境
+CMD ["/bin/bash"]
